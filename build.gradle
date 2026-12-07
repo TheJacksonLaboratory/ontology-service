@@ -71,12 +71,12 @@ tasks.register('prepareData') {
 
 tasks {
     dockerfile {
-        baseImage("openjdk:17-ea-slim-buster")
+        baseImage("eclipse-temurin:17-jre")
         copyFile("data/", "data/")
         environmentVariable(['ONTOLOGY_SERVICE_ONTOLOGY':"${System.env.ONTOLOGY_SERVICE_ONTOLOGY}".toString(),
                              'ONTOLOGY_SERVICE_LOAD':"${System.env.ONTOLOGY_SERVICE_LOAD}".toString(),
                              'ONTOLOGY_SERVICE_INTERNATIONAL':"${System.env.ONTOLOGY_SERVICE_INTERNATIONAL}".toString()] )
-        entryPoint("java", "-Xmx6g", "-Xms1024m", "-jar", "/home/app/application.jar")
+        entryPoint("java", "-XX:MaxRAMPercentage=75", "-jar", "/home/app/application.jar")
     }
 
     dockerBuild {
