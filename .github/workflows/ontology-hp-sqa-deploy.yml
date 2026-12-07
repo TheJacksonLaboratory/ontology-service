@@ -82,6 +82,6 @@ jobs:
           gcloud run deploy $SERVICE_NAME --quiet \
             --image "${DOCKER_IMAGE}" --project "${GCLOUD_PROJECT_ID}" \
             --region "${GCLOUD_REGION}" --platform managed --allow-unauthenticated --format json \
-            --memory "$DEPLOY_MEMORY" --cpu "$DEPLOY_CPU" --min-instances 0 --max-instances "$DEPLOY_MAX_INSTANCES" --ingress internal-and-cloud-load-balancing --service-account "${GCLOUD_SERVICE_ACCOUNT}"
+            --memory "$DEPLOY_MEMORY" --cpu "$DEPLOY_CPU" --min-instances 0 --max-instances "$DEPLOY_MAX_INSTANCES" --cpu-boost --ingress internal-and-cloud-load-balancing --service-account "${GCLOUD_SERVICE_ACCOUNT}"
           echo "Service URL:"
           gcloud run services describe $SERVICE_NAME --project "${GCLOUD_PROJECT_ID}" --region "${GCLOUD_REGION}" --format 'value(status.url)'
