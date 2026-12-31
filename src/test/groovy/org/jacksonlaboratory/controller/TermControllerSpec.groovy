@@ -8,6 +8,7 @@ import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.test.annotation.MockBean
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
+import io.netty.util.concurrent.FastThreadLocalThread
 import jakarta.inject.Inject
 import org.jacksonlaboratory.model.dto.SimpleOntologyTerm
 import org.jacksonlaboratory.model.entity.OntologyTerm
@@ -101,6 +102,16 @@ class TermControllerSpec extends Specification {
                 new SimpleOntologyTerm(new OntologyTerm(TermId.of("HP:000023"), "fake name 2", "fake def 2", "comment 1", "", "", "", 0))]
         response.status().getCode().toInteger() == 200
         !response.body().get(0).containsKey("parents")
+    }
+
+    void "should not run term lookups on an event loop thread"() {
+        given:
+        def thread = null
+        when:
+        client.toBlocking().exchange(HttpRequest.GET('/api/hp/terms/HP:000003/descendants'), Argument.listOf(Map.class))
+        then:
+        1 * graphService.getDescendants(_) >> { thread = Thread.currentThread(); [] }
+        !(thread instanceof FastThreadLocalThread)
     }
 
     void "should return bad request"(){

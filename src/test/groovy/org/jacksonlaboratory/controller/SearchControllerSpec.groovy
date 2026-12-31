@@ -8,6 +8,7 @@ import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.test.annotation.MockBean
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
+import io.netty.util.concurrent.FastThreadLocalThread
 import jakarta.inject.Inject
 import org.jacksonlaboratory.model.entity.OntologyTerm
 import io.micronaut.core.type.Argument
@@ -41,6 +42,16 @@ class SearchControllerSpec extends Specification {
         q | res | limit
         "arach" | [new OntologyTerm(TermId.of("HP:000003"), "fake name", "fake def", "comment", "", "", "", 0)] | 10
         "arach" | [new OntologyTerm(TermId.of("HP:000003"), "fake name", "fake def", "comment", "", "", "", 0)] | -1
+    }
+
+    void "should not run searches on an event loop thread"() {
+        given:
+        def thread = null
+        when:
+        client.toBlocking().retrieve(HttpRequest.GET('/api/hp/search?q=arach'), Map.class)
+        then:
+        1 * termService.searchOntologyTerm("arach") >> { thread = Thread.currentThread(); [] }
+        !(thread instanceof FastThreadLocalThread)
     }
 
     void "should 404 search #q and return nothing"() {

@@ -40,6 +40,7 @@ class TermRepositorySpec extends Specification {
         def res = termRepository.findByTermIdIn(q)
         expect:
         res.size() == 2
+        res*.id == ["HP:0000002", "HP:0000001"]
     }
 
     void "test search"(){

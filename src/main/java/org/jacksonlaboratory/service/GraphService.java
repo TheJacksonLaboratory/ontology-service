@@ -7,6 +7,7 @@ import org.jacksonlaboratory.ingest.OntologyDataResolver;
 import org.jacksonlaboratory.model.dto.SimpleOntologyTerm;
 import org.jacksonlaboratory.model.entity.OntologyTerm;
 import org.jacksonlaboratory.model.entity.OntologyTermBuilder;
+import org.jacksonlaboratory.model.entity.Translation;
 import org.jacksonlaboratory.repository.TermRepository;
 import org.jacksonlaboratory.repository.TranslationRepository;
 import org.monarchinitiative.phenol.io.OntologyLoader;
@@ -32,6 +33,8 @@ import java.util.stream.Collectors;
 public class GraphService {
 
 	private final static Logger log = LoggerFactory.getLogger(GraphService.class);
+	/** Maximum number of terms per translation query. */
+	private static final int TRANSLATION_BATCH_SIZE = 1000;
 	private MinimalOntology ontology;
 	private final TermRepository termRepository;
 	private final TranslationRepository translationRepository;
@@ -109,10 +112,23 @@ public class GraphService {
 						.map(TermId::getValue).sorted().collect(Collectors.toList())));
 	}
 
+	/**
+	 * Copy terms with their translations attached
+	 * @param terms Terms to look up translations for
+	 * @return The copies in the order given; a term without translations gets an empty list
+	 */
 	List<OntologyTerm> addTranslations(Collection<OntologyTerm> terms){
-		return terms.stream().map(term ->
+		List<OntologyTerm> termList = new ArrayList<>(terms);
+		Map<TermId, List<Translation>> translations = new HashMap<>();
+		for (int start = 0; start < termList.size(); start += TRANSLATION_BATCH_SIZE) {
+			List<OntologyTerm> batch = termList.subList(start, Math.min(start + TRANSLATION_BATCH_SIZE, termList.size()));
+			for (Translation translation : this.translationRepository.findAllByTermIn(batch)) {
+				translations.computeIfAbsent(translation.getTerm().getTermId(), id -> new ArrayList<>()).add(translation);
+			}
+		}
+		return termList.stream().map(term ->
 				new OntologyTermBuilder(term.getTermId(), term.getName()).extendFromOntologyTerm(term)
-						.setTranslations(this.translationRepository.findAllByTerm(term)).createOntologyTerm()
+						.setTranslations(translations.getOrDefault(term.getTermId(), List.of())).createOntologyTerm()
 		).collect(Collectors.toList());
 	}
 
