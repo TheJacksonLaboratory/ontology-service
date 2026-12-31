@@ -124,12 +124,41 @@ class GraphServiceSpec extends Specification {
         when:
         def u = graphService.addTranslations(l)
         then:
-        1 * translationRepository.findAllByTerm(_) >> [new Translation(l[0], Language.EN, "Bad things", "", TranslationStatus.OFFICIAL)]
+        1 * translationRepository.findAllByTermIn(_) >> [new Translation(l[0], Language.EN, "Bad things", "", TranslationStatus.OFFICIAL)]
         u.size() == 1
         u.get(0).getTranslations().size() == 1
         u.get(0).getTranslations()[0].name == "Bad things"
         where:
         l = [new OntologyTermBuilder(TermId.of("HP:000001"), "Basic Term").createOntologyTerm()]
+    }
+
+    void 'test graph service add translations matches each term to its own'() {
+        given:
+        def terms = ["HP:0000001", "HP:0000002", "HP:0000003"].collect {
+            new OntologyTermBuilder(TermId.of(it), "Term " + it).createOntologyTerm()
+        }
+        when:
+        def u = graphService.addTranslations(terms)
+        then:
+        1 * translationRepository.findAllByTermIn(_) >> [
+                new Translation(terms[2], Language.NL, "three", "", TranslationStatus.OFFICIAL),
+                new Translation(terms[0], Language.NL, "one", "", TranslationStatus.OFFICIAL)]
+        u*.id == ["HP:0000001", "HP:0000002", "HP:0000003"]
+        u*.translations*.name == [["one"], [], ["three"]]
+    }
+
+    void 'test graph service add translations queries in batches'() {
+        given:
+        def terms = (1..2500).collect {
+            new OntologyTermBuilder(TermId.of(String.format("HP:%07d", it)), "Term " + it).createOntologyTerm()
+        }
+        def batches = []
+        when:
+        def u = graphService.addTranslations(terms)
+        then:
+        _ * translationRepository.findAllByTermIn(_) >> { args -> batches << args[0].size(); [] }
+        batches == [1000, 1000, 500]
+        u.size() == 2500
     }
 
 

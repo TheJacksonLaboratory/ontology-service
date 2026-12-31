@@ -12,7 +12,9 @@ import org.jacksonlaboratory.model.entity.OntologyTermBuilder;
 import org.monarchinitiative.phenol.ontology.data.TermId;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -47,7 +49,11 @@ public class TermRepositoryImpl implements TermRepository {
 	@Transactional
 	public List<OntologyTerm> findByTermIdIn(List<TermId> ids) {
 		List<OntologyTerm> terms = entityManager.createQuery("SELECT t FROM OntologyTerm t WHERE t.id in :param1", OntologyTerm.class).setParameter("param1", ids).getResultList();
-		terms.sort(Comparator.comparing(item -> ids.indexOf(TermId.of(item.getId()))));
+		Map<TermId, Integer> positions = new HashMap<>();
+		for (int i = 0; i < ids.size(); i++) {
+			positions.putIfAbsent(ids.get(i), i);
+		}
+		terms.sort(Comparator.comparing(item -> positions.get(item.getTermId())));
 		return terms;
 	}
 
