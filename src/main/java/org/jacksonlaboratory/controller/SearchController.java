@@ -3,6 +3,8 @@ package org.jacksonlaboratory.controller;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.QueryValue;
+import io.micronaut.scheduling.TaskExecutors;
+import io.micronaut.scheduling.annotation.ExecuteOn;
 import io.micronaut.serde.annotation.SerdeImport;
 import jakarta.validation.constraints.Pattern;
 import org.jacksonlaboratory.model.dto.SearchDto;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@ExecuteOn(TaskExecutors.IO)
 @Controller("${api-url.prefix}/${ontology}/search")
 @SerdeImport(SearchDto.class)
 public class SearchController {
